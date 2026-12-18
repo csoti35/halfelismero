@@ -22,7 +22,7 @@ jobs:
           await p.goto('http://127.0.0.1:8080/zsebkonyv/index.html');await p.waitForTimeout(3000);
           await p.evaluate(()=>{document.querySelectorAll('[id$="Modal"]').forEach(m=>m.classList.add('hidden'));setScanMode('hal')});
           for(const f of process.argv.slice(2)){await p.evaluate(()=>{window.lastScan=null});const i=await p.$$('input[type=file][accept^="image"]');await i[1].setInputFiles(f);
-            for(let k=0;k<150;k++){await p.waitForTimeout(1000);if(await p.evaluate(()=>!!window.lastScan||/sikerült|túlterhelt|lassan|keret/.test(document.getElementById('scanResultContent').innerText)))break;}
+            for(let k=0;k<150;k++){await p.waitForTimeout(1000);if(await p.evaluate(()=>!!window.lastScan||!!document.querySelector('#scanResultContent .sev-bad')))break;}
             const d=await p.evaluate(()=>window.lastScan||{err:document.getElementById('scanResultContent').innerText});
             console.log('::notice::'+f+' '+JSON.stringify({nev:d.magyar_nev,latin:d.latin,biz:d.biztossag,err:d.err}).slice(0,400));}
           await b.close()})();
