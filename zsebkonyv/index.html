@@ -1584,17 +1584,22 @@ Válaszolj KIZÁRÓLAG JSON-nal, magyarul:
 
         async function geminiIdentify(b64, prompt) {
             let last = '';
-            for (const model of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
+            // Ha a fő modell túlterhelt, sorban a többi Flash-modellt próbáljuk (mindegyiknek saját kerete és szervere van).
+            const MODELS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3-flash-preview', 'gemini-flash-lite-latest'];
+            const started = Date.now();
+            for (const model of MODELS) {
+                if (Date.now() - started > 75000) break;
+                const lite = /lite/.test(model);
                 const cfg = { temperature: 0.2, responseMimeType: 'application/json' };
-                if (model === 'gemini-flash-latest') cfg.thinkingConfig = { thinkingLevel: 'medium' };
+                if (!lite) cfg.thinkingConfig = { thinkingLevel: 'medium' };
                 const refs = (b64 && ['hal', 'noveny'].includes(scanMode)) ? pickRefs() : [];
                 const refParts = refs.length ? [{ text: 'A felhasználó SAJÁT, korábban már helyesen azonosított élőlényeinek referenciafotói következnek. A gazdi ezeket tartja, ezért nagy eséllyel ezek egyike van a vizsgálandó képen is – de csak akkor válaszd valamelyiket, ha a bélyegek egyeznek.' }]
                     .concat(...refs.map(r => [{ inlineData: { mimeType: 'image/jpeg', data: r.img } }, { text: `Referencia: ${r.name}${r.latin ? ' (' + r.latin + ')' : ''}` }]))
                     .concat([{ text: 'Most következik a VIZSGÁLANDÓ kép:' }]) : [];
                 const parts = b64 ? [...refParts, { inlineData: { mimeType: 'image/jpeg', data: b64 } }, { text: prompt }] : [{ text: prompt }];
                 const body = JSON.stringify({ contents: [{ parts }], generationConfig: cfg });
-                const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), model === 'gemini-flash-latest' ? 25000 : 30000);
-                const st = document.getElementById('scanStatus'); if (st) st.textContent = model === 'gemini-flash-latest' ? 'Pontos elemzés…' : 'A pontos elemzés lassú volt, most a gyors modellel próbálom…';
+                const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), model === MODELS[0] ? 25000 : 20000);
+                const st = document.getElementById('scanStatus'); if (st) st.textContent = model === MODELS[0] ? 'Pontos elemzés…' : (lite ? 'Most a gyors modellel próbálom…' : 'A Google túlterhelt, másik modellel próbálom…');
                 try {
                     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body, signal: ctl.signal });
                     const txt = await r.text();
@@ -1606,8 +1611,8 @@ Válaszolj KIZÁRÓLAG JSON-nal, magyarul:
                     }
                     last = r.status === 429 ? 'Elfogyott a mai ingyenes felismerési keret, vagy túl sok kérés jött egyszerre. Próbáld újra később (a keret minden reggel kb. 9-kor újraindul).' :
                            r.status === 503 ? 'A Google szerverei most túlterheltek. Próbáld újra 1-2 perc múlva.' : `A felismerés most nem sikerült (hibakód: ${r.status}).`;
-                    if (r.status === 429 && /quota/i.test(txt)) continue;
-                    if (r.status !== 503 && r.status !== 404) break;
+                    if ([429, 500, 503, 504, 404, 400].includes(r.status)) continue;
+                    break;
                 } catch (e) {
                     last = e.name === 'AbortError' ? 'A Google most nagyon lassan válaszol. Próbáld újra 1-2 perc múlva.' : 'Nincs internetkapcsolat.';
                     if (e.name === 'AbortError') continue;
@@ -2030,7 +2035,7 @@ Válaszolj KIZÁRÓLAG JSON-nal, magyarul:
 
         // ================= HIBABEJELENTÉS =================
         const BUG_EMAIL = 'aquafajpro@freemail.hu';
-        const APP_VERSION = 'v41';
+        const APP_VERSION = 'v42';
         window.lastAppError = '';
         window.addEventListener('error', e => { window.lastAppError = (e.message || '') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : ''); });
         window.addEventListener('unhandledrejection', e => { window.lastAppError = String(e.reason && e.reason.message || e.reason || ''); });
