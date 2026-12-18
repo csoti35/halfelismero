@@ -195,3 +195,4 @@ Cryptocoryne crispatula var. balansae;Cryptocoryne balansae
 Eichhornia crassipes;Vízi jácint
 Azolla filiculoides;Azolla
 Callitriche palustris;Vízicsillag
+Xenomystus nigri;Afrikai késhal
