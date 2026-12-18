@@ -3,7 +3,7 @@
  "tipus": "hal",
  "latin": "Xenomystus nigri",
  "regi_latin_nevek": [],
- "magyar_nev": "Afrikai késhat",
+ "magyar_nev": "Afrikai késhal",
  "egyeb_nevek": [
   "Fekete késhal"
  ],
@@ -77,5 +77,6 @@
  "lista_nev": "Xenomystus nigri",
  "forras": "Google gemini-3-flash-preview (adatbázis-kulcs)",
  "ellenorzott": false,
- "frissitve": "2026-10-30"
+ "frissitve": "2026-10-30",
+ "magyar_nev_kuralt": true
 }
